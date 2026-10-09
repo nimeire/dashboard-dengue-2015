@@ -9,7 +9,7 @@ load_dotenv()
 uri = os.getenv("MONGO_URI") 
 
 st.set_page_config(
-    page_title="Dashboard Dengue",
+    page_title="Dashboard Dengue - Região Norte",
     page_icon="🦟",
     layout="wide"
 )
@@ -60,21 +60,24 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+# Conexão com o MongoDB Atlas ajustada para a Região Norte (2022-2025)
 cliente = MongoClient(uri)
-db = cliente["DengueBrasil"]
-colecao = db["casos_dengue_2015"]
-colecao_baixada = db["casos_baixada_santista_2015"]
+db = cliente["banco_dengue"]
+colecao = db["casos_dengue_norte"]
+colecao_cidades = db["casos_cidades_norte"]
 
 dados = list(colecao.find())
 df = pd.DataFrame(dados)
-df = df.drop(columns=["_id"])
+if "_id" in df.columns:
+    df = df.drop(columns=["_id"])
 
-dados_baixada = list(colecao_baixada.find())
-df_baixada = pd.DataFrame(dados_baixada)
-df_baixada = df_baixada.drop(columns=["_id"])
+dados_cidades = list(colecao_cidades.find())
+df_cidades = pd.DataFrame(dados_cidades)
+if "_id" in df_cidades.columns:
+    df_cidades = df_cidades.drop(columns=["_id"])
 
 
-st.markdown('<div class="titulo">🦟 DASHBOARD DE CASOS DE DENGUE - 2015</div>', unsafe_allow_html=True)
+st.markdown('<div class="titulo">🦟 DASHBOARD DE CASOS DE DENGUE - REGIÃO NORTE (2022-2025)</div>', unsafe_allow_html=True)
 
 
 total_casos = df["casos"].sum()
@@ -88,7 +91,7 @@ with c1:
     st.markdown(f"""
     <div class="card">
         <h3>Total de Casos</h3>
-        <p>{total_casos}</p>
+        <p>{total_casos:,}</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -103,8 +106,8 @@ with c2:
 with c3:
     st.markdown(f"""
     <div class="card">
-        <h3>Maior Estado</h3>
-        <p>{maior_estado} - {maior_casos}</p>
+        <h3>Maior Estado (Norte)</h3>
+        <p>{maior_estado} - {maior_casos:,}</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -113,22 +116,18 @@ regiao_soma = df.groupby("regiao")["casos"].sum()
 estado_soma = df.groupby("estado")["casos"].sum()
 media_regiao = df.groupby("regiao")["casos"].mean()
 
-cores = ["#4361EE", "#3A0CA3", "#7209B7", "#F72585", "#4CC9F0"]
-
-# parte de cima do grafico(região, estado)
+# Gráficos da Região Norte
 col_graf1, col_graf2 = st.columns(2)
 
 with col_graf1:
     st.markdown('<div class="box">', unsafe_allow_html=True)
-    st.subheader("Casos por Região")
+    st.subheader("Casos na Região Norte")
 
     fig1, ax1 = plt.subplots(figsize=(5,3))
-
     ax1.bar(regiao_soma.index, regiao_soma.values, color="#7209B7")
-    ax1.set_title("Total de Casos por Região")
+    ax1.set_title("Total de Casos na Região")
     ax1.set_xlabel("Região")
     ax1.set_ylabel("Casos")
-    ax1.tick_params(axis="x", labelrotation=15)
     ax1.grid(axis="y", linestyle="--", alpha=0.3)
 
     st.pyplot(fig1)
@@ -136,10 +135,9 @@ with col_graf1:
 
 with col_graf2:
     st.markdown('<div class="box">', unsafe_allow_html=True)
-    st.subheader("Casos por Estado")
+    st.subheader("Casos por Estado (Norte)")
 
     fig2, ax2 = plt.subplots(figsize=(5,3))
-
     ax2.bar(estado_soma.index, estado_soma.values, color="#F72585")
     ax2.set_title("Total de Casos por Estado")
     ax2.set_xlabel("Estado")
@@ -149,20 +147,17 @@ with col_graf2:
     st.pyplot(fig2)
     st.markdown('</div>', unsafe_allow_html=True)
 
-# graficos(media, baixada santista
 col_graf3, col_graf4 = st.columns(2)
 
 with col_graf3:
     st.markdown('<div class="box">', unsafe_allow_html=True)
-    st.subheader("Média por Região")
+    st.subheader("Média de Casos (Região Norte)")
 
     fig3, ax3 = plt.subplots(figsize=(5,3))
-
     barras = ax3.bar(media_regiao.index, media_regiao.values, color="#4361EE")
-    ax3.set_title("Média de Casos por Região")
+    ax3.set_title("Média de Casos na Região")
     ax3.set_xlabel("Região")
     ax3.set_ylabel("Média")
-    ax3.tick_params(axis="x", labelrotation=15)
     ax3.grid(axis="y", linestyle="--", alpha=0.3)
 
     for barra in barras:
@@ -170,7 +165,7 @@ with col_graf3:
         ax3.text(
             barra.get_x() + barra.get_width()/2,
             altura + 100,
-            f"{altura:.0f}",
+            f"{altura:,.0f}",
             ha="center",
             fontsize=9,
             fontweight="bold"
@@ -181,33 +176,29 @@ with col_graf3:
 
 with col_graf4:
     st.markdown('<div class="box">', unsafe_allow_html=True)
-    st.subheader("Baixada Santista")
+    st.subheader("Cidades da Região Norte")
 
     fig4, ax4 = plt.subplots(figsize=(5,3))
+    cores_cidades = ["#4361EE", "#3A0CA3", "#7209B7", "#F72585", "#4CC9F0", "#4895EF", "#560BAD", "#B5179E"]
 
-    cores_baixada = [
-        "#4361EE", "#3A0CA3", "#7209B7", "#F72585", "#4CC9F0",
-        "#4895EF", "#560BAD", "#B5179E", "#F15BB5"
-    ]
-
-    barras_baixada = ax4.bar(
-        df_baixada["municipio"],
-        df_baixada["casos"],
-        color=cores_baixada
+    barras_cidade = ax4.bar(
+        df_cidades["cidade"],
+        df_cidades["casos"],
+        color=cores_cidades[:len(df_cidades)]
     )
 
-    ax4.set_title("Casos por Município")
+    ax4.set_title("Casos por Município (Norte)")
     ax4.set_xlabel("Município")
     ax4.set_ylabel("Casos")
     ax4.tick_params(axis="x", labelrotation=25)
     ax4.grid(axis="y", linestyle="--", alpha=0.3)
 
-    for barra in barras_baixada:
+    for barra in barras_cidade:
         altura = barra.get_height()
         ax4.text(
             barra.get_x() + barra.get_width()/2,
             altura + 50,
-            f"{altura}",
+            f"{altura:,}",
             ha="center",
             fontsize=8,
             fontweight="bold"
@@ -222,12 +213,7 @@ estado_filtro = st.selectbox(
 )
 
 df_filtrado = df[df["estado"] == estado_filtro]
-
 st.dataframe(df_filtrado)
 
 st.markdown("---")
-
-st.caption("Projeto acadêmico desenvolvido utilizando MongoDB Atlas, Python, Pandas, Matplotlib, Folium e Streamlit.")
-
-
-
+st.caption("Projeto acadêmico desenvolvido utilizando MongoDB Atlas, Python, Pandas, Matplotlib, Folium e Streamlit (Período: 2022-2025).")

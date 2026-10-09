@@ -1,5 +1,4 @@
-# 🦟 Dashboard de Casos de Dengue - 2015
-
+# 🦟 Dashboard de Casos de Dengue - 2022
 Projeto acadêmico desenvolvido utilizando MongoDB Atlas, Python, Pandas, Matplotlib, Folium e Streamlit.
 
 ## 📊 Funcionalidades
